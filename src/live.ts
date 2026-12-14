@@ -98,6 +98,11 @@ export class GameTable {
       return name
     })
     const r = init({ names, max: e.hp, first: this.seats.indexOf(e.first), live: 1, blank: 0 }, true)
+    if (this.seats.includes(e.me)) {
+      r.players.forEach((player, i) => {
+        player.seatOffset = order(this.seats[i])
+      })
+    }
     r.live = 0
     r.slots = []
     r.stage = 0

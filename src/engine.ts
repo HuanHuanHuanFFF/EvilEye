@@ -26,6 +26,8 @@ export const defaults: Config = {
 }
 export type Player = {
   name: string
+  // Clockwise steps from the local seat. Live tables can have gaps.
+  seatOffset?: number
   hp: number
   skip: boolean
   bag: Partial<Record<Item, number>>

@@ -11,7 +11,8 @@ import {
   Heart,
   Maximize2,
   MousePointer2Off,
-  RefreshCw,
+  RotateCcw,
+  RotateCw,
   ScanLine,
   Settings2,
   Undo2,
@@ -74,6 +75,15 @@ type Props = {
   mode: Mode
 }
 const pct = (p?: number) => (p === undefined ? '—' : +(p * 100).toFixed(1) + '%')
+const positions = ['bottom', 'left', 'top', 'right']
+function seatPosition(r: Round, i: number) {
+  const offset = r.players[i].seatOffset
+  if (offset !== undefined) return positions[offset]
+  // Manual games have clockwise names, but no socket numbers.
+  if (r.players.length === 2 && i === 1) return 'top'
+  if (r.players.length === 3 && i === 2) return 'right'
+  return positions[i]
+}
 export function initialMode() {
   return readPrefs().mode
 }
@@ -210,6 +220,15 @@ export function Overlay({
     )
   }, [prefs, mode, panel, height, dialogHeight])
   const link = state.attached ? '已跟随游戏' : prefs.follow ? '等待游戏窗口' : '固定在桌面'
+  const turnOrder = r.direction === 1 ? '顺时针' : '逆时针'
+  const directionLabel = '轮转方向：' + turnOrder
+  const DirectionIcon = r.direction === 1 ? RotateCw : RotateCcw
+  const direction = (
+    <span className="hud-direction" role="img" title={directionLabel} aria-label={directionLabel}>
+      <DirectionIcon strokeWidth={2.5} />
+      {!mini && turnOrder}
+    </span>
+  )
   const lock = (
     <button
       className="h-btn"
@@ -243,7 +262,7 @@ export function Overlay({
               }
             >
               <span className="move" onPointerDown={drag} title="拖动悬浮条">
-                <GripVertical />
+                {direction}
                 <Emblem />
               </span>
               <span className="mini-count live">
@@ -281,13 +300,7 @@ export function Overlay({
                   title={auto ? '对局记录' : '重新装填'}
                   onClick={() => open(auto ? 'logs' : done ? 'new' : 'reload')}
                 >
-                  {auto ? (
-                    feed.group + ' 局 · ' + (r.stage || '–') + ' 轮'
-                  ) : (
-                    <>
-                      第 {r.stage} 轮 <RefreshCw />
-                    </>
-                  )}
+                  {auto ? feed.group + ' 局 · ' + (r.stage || '–') + ' 轮' : '第 ' + r.stage + ' 轮'}
                 </button>
                 <span className="move spacer" onPointerDown={drag} />
                 <SyncButton feed={feed} open={() => open('feed')} />
@@ -374,19 +387,26 @@ export function Overlay({
                     {n}/{r.slots.length}
                   </button>
                 </div>
-                <div className="hud-players">
+                <div className="hud-players" role="group" aria-label="玩家座位">
+                  {direction}
                   {r.players.map((p, i) => {
                     const info = insight(r, i)
+                    const active =
+                      i === r.active &&
+                      !p.skip &&
+                      (auto ? !feed.ended && !!n && feed.phase !== '装填中' : !done)
+                    const stateLabel = active ? '行动中' : !p.hp ? '已出局' : p.skip ? '跳过一回合' : ''
+                    const label = [p.name, p.hp + ' HP', stateLabel, info.summary]
+                      .filter(Boolean)
+                      .join(' · ')
                     return (
                       <button
                         key={i}
-                        className={(i === r.active ? 'on ' : '') + (p.hp ? '' : 'dead')}
-                        title={
-                          p.name +
-                          ' · ' +
-                          info.summary +
-                          (auto ? ' · 查看情报' : ' · 单击切换行动者，右键查看情报')
-                        }
+                        data-seat={seatPosition(r, i)}
+                        className={active ? 'on' : !p.hp ? 'dead' : p.skip ? 'skipped' : ''}
+                        aria-current={active ? 'step' : undefined}
+                        aria-label={label}
+                        title={label + (auto ? ' · 查看情报' : ' · 单击切换行动者，右键查看情报')}
                         onContextMenu={(e) => {
                           e.preventDefault()
                           open({ player: i })
@@ -398,10 +418,15 @@ export function Overlay({
                         }
                       >
                         <Avatar id={i} />
-                        <Heart />
-                        {p.hp}
+                        <span className="seat-name" dir="auto">
+                          {p.name}
+                        </span>
+                        <span className="seat-health">
+                          <Heart />
+                          {p.hp}
+                        </span>
                         {p.skip ? (
-                          <span>停</span>
+                          <span className="seat-skip">停</span>
                         ) : info.level !== 'none' ? (
                           <Eye className={info.level} />
                         ) : null}

@@ -66,7 +66,6 @@ nav .primary.float-entry:hover {
 .hud-queue,
 .hud-sequence,
 .hud-sequence strong,
-.hud-players,
 .hud-actions,
 .hud-actions label,
 .hud-items,
@@ -79,8 +78,8 @@ nav .primary.float-entry:hover {
 }
 .hud-head {
   gap: 3px;
-  height: 35px;
-  padding: 3px 7px;
+  height: 31px;
+  padding: 2px 7px;
   border-bottom: 1px solid #ffffff0d;
   background: #ffffff03;
 }
@@ -138,15 +137,28 @@ nav .primary.float-entry:hover {
   border-radius: 6px;
   font-weight: 600;
 }
-.hud-round .lucide {
-  width: 12px;
-  height: 12px;
+.hud-direction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #d1b8ff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.hud-frame .hud-direction .lucide {
+  width: 18px;
+  height: 18px;
+  color: inherit;
+}
+.mini-row .hud-direction {
+  width: 16px;
 }
 .hud-inner {
-  padding: 7px 12px 12px;
+  padding: 2px 10px 6px;
 }
 .probabilities {
-  height: 34px;
+  height: 28px;
   line-height: 1;
   display: grid;
   grid-template-columns: 1fr auto auto 1fr;
@@ -177,7 +189,7 @@ nav .primary.float-entry:hover {
   transform: rotate(12deg);
 }
 .probabilities b {
-  font-size: 24px;
+  font-size: 22px;
   letter-spacing: -0.85px;
   line-height: 1.2;
 }
@@ -185,11 +197,11 @@ nav .primary.float-entry:hover {
   font-size: 18px;
 }
 .hud-meter {
-  margin-top: 4px;
+  margin-top: 2px;
   border-radius: 3px;
   background: var(--blue);
   overflow: hidden;
-  height: 5px;
+  height: 4px;
 }
 .hud-meter div {
   background: var(--coral);
@@ -200,13 +212,13 @@ nav .primary.float-entry:hover {
 }
 .hud-sequence {
   gap: 5px;
-  margin: 10px 0 8px;
+  margin: 5px 0;
 }
 .hud-queue {
   flex: 1;
   gap: 4px;
   min-width: 0;
-  height: 24px;
+  height: 22px;
   font-size: 12px;
   color: var(--muted);
 }
@@ -217,7 +229,7 @@ nav .primary.float-entry:hover {
   background: #2b2a37;
   border: 1px solid #393744;
   color: #aba9bd;
-  height: 24px;
+  height: 22px;
   border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
@@ -282,7 +294,7 @@ nav .primary.float-entry:hover {
   font-size: 12px;
   color: #aaa7bb;
   opacity: 1;
-  height: 24px;
+  height: 22px;
   border-radius: 5px;
   font-weight: 500;
   margin-left: 2px;
@@ -305,27 +317,86 @@ nav .primary.float-entry:hover {
   border-radius: 2px;
 }
 .hud-players {
-  gap: 5px;
-  margin-bottom: 9px;
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  grid-template-areas:
+    '. top .'
+    'left direction right'
+    '. bottom .';
+  grid-template-columns: minmax(0, 1fr) 82px minmax(0, 1fr);
+  grid-template-rows: 24px 26px 24px;
+  margin-bottom: 5px;
+}
+.hud-players::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 10px 16%;
+  border: 1px solid #bda2ff38;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #b598ff0c, transparent 76%);
+  pointer-events: none;
+}
+.hud-players .hud-direction {
+  grid-area: direction;
 }
 .hud-players button {
-  flex: 1;
-  height: 31px;
+  height: 24px;
+  min-width: 0;
+  align-self: center;
+  padding: 0 5px 0 3px;
   gap: 4px;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   border-radius: 7px;
-  border: 1px solid #343440;
-  background: #ffffff04;
+  border: 1px solid #403e50;
+  background: #282734;
+}
+.hud-players [data-seat='top'] {
+  grid-area: top;
+}
+.hud-players [data-seat='left'] {
+  grid-area: left;
+}
+.hud-players [data-seat='right'] {
+  grid-area: right;
+}
+.hud-players [data-seat='bottom'] {
+  grid-area: bottom;
+}
+.hud-players [data-seat='top'],
+.hud-players [data-seat='bottom'] {
+  justify-self: center;
+  width: 116px;
 }
 .hud-players button.on {
-  background: #372e4a;
-  border-color: #8d72be;
+  background: #513b79;
+  border-color: #c8a6ff;
+  box-shadow:
+    0 0 9px #ab7bff30,
+    inset 0 0 8px #ac7dff25;
+  color: white;
+}
+.hud-players .seat-name {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seat-health {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 700;
 }
 .hud-players .avatar {
-  width: 21px;
-  height: 21px;
-  border-radius: 5px;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
 }
 .hud-players .lucide {
   width: 12px;
@@ -338,13 +409,38 @@ nav .primary.float-entry:hover {
 .hud-players .yes {
   color: #83dbbd;
 }
-.hud-players span,
 .hud-players .maybe {
   color: #ebbd74;
-  font-size: 11px;
 }
-.hud-players .dead {
-  opacity: 0.48;
+.hud-players button.skipped {
+  filter: grayscale(1);
+  color: #aaaab7;
+  border-style: dashed;
+  background: #26262a;
+}
+.hud-players .seat-skip {
+  font-size: 10px;
+  line-height: 15px;
+  padding: 0 2px;
+  color: #eeeef2;
+  border-radius: 4px;
+  background: #51515e;
+}
+.hud-players button.dead {
+  filter: grayscale(1);
+  background: #212125;
+  border-color: #333337;
+  color: #868690;
+}
+.hud-players .dead .avatar,
+.hud-players .dead .lucide-heart {
+  opacity: 0.5;
+}
+.hud-frame .hud-players button:hover {
+  background-color: #383647;
+}
+.hud-frame .hud-players button.on:hover {
+  background-color: #62498b;
 }
 .hud-actions {
   gap: 6px;
@@ -355,7 +451,7 @@ nav .primary.float-entry:hover {
   border-radius: 7px;
   flex: 1;
   font-size: 13px;
-  height: 33px;
+  height: 29px;
   background: #302e3d;
   border: 1px solid #454356;
   color: #d6d4e3;
@@ -678,7 +774,7 @@ nav .primary.float-entry:hover {
   background: #282735;
   border-radius: 7px;
   width: 100%;
-  height: 30px;
+  height: 26px;
   color: #c1bfd1;
   padding: 0 8px;
   font-size: 12px;
