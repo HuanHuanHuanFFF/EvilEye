@@ -15,6 +15,8 @@ using Windows.Globalization;
 
 [assembly: System.Reflection.AssemblyTitle("EvilLedger")]
 [assembly: System.Reflection.AssemblyProduct("EvilLedger")]
+[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.0.0")]
 [assembly: System.Reflection.AssemblyDescription("恶魔轮盘多人模式记弹器 | Shell tracker for Buckshot Roulette multiplayer.")]
 
 internal sealed partial class EvilLedger : Form {

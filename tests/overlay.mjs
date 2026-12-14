@@ -44,6 +44,7 @@ const inspect = async (name) => {
 try {
   await page.goto(pathToFileURL('dist/index.html').href)
   await page.locator('.hud-frame').waitFor()
+  await page.waitForFunction(() => document.querySelector('.hud-head .emblem')?.naturalWidth > 0)
   await send('overlay|1|2560|1440|0|1|')
   await inspect('hud')
   assert.equal(await page.locator('.probabilities b.live').textContent(), '60%')

@@ -25,6 +25,14 @@ internal sealed partial class EvilLedger {
     private readonly string[] actionNames={"live","blank","target","undo"};
     private readonly bool[] bound=new bool[4];
     private NotifyIcon tray;
+    [DllImport("shell32.dll",CharSet=CharSet.Unicode)] private static extern uint ExtractIconEx(string file,int index,IntPtr large,out IntPtr small,uint count);
+    [DllImport("user32.dll")] private static extern bool DestroyIcon(IntPtr icon);
+    private static Icon SmallIcon(){
+        IntPtr handle;
+        if(ExtractIconEx(Application.ExecutablePath,0,IntPtr.Zero,out handle,1)!=1 || handle==IntPtr.Zero)return null;
+        try{return (Icon)Icon.FromHandle(handle).Clone();}
+        finally{DestroyIcon(handle);}
+    }
     private bool overlay=true,ready,follow=true,locked,lockKey,keysActive,hiddenByGame,attachedToGame;
     private bool tracking;
     private string mode="hud",lastInfo="";
@@ -62,7 +70,7 @@ internal sealed partial class EvilLedger {
         FormClosed+=delegate{
             followTimer.Stop();dragTimer.Stop();
             BindKeys(false);
-            if(tray!=null){tray.Visible=false;tray.Dispose();}
+            if(tray!=null){tray.Visible=false;var image=tray.Icon;tray.Dispose();if(image!=Icon)image.Dispose();}
         };
     }
     private void EnsureTray(){
@@ -71,7 +79,7 @@ internal sealed partial class EvilLedger {
         menu.Items.Add("恢复悬浮窗",null,delegate{Recover("restore");});
         menu.Items.Add("打开完整面板",null,delegate{Recover("full");});
         menu.Items.Add("退出记弹器",null,delegate{Close();});
-        tray=new NotifyIcon{Icon=Icon,Text="EvilLedger · 双击恢复悬浮窗",ContextMenuStrip=menu,Visible=true};
+        tray=new NotifyIcon{Icon=SmallIcon()??Icon,Text="EvilLedger · 双击恢复悬浮窗",ContextMenuStrip=menu,Visible=true};
         tray.DoubleClick+=delegate{Recover("restore");};
     }
     private void Recover(string action){

@@ -25,6 +25,7 @@ const shot = async (k, target) => {
 try {
   await page.goto(pathToFileURL('dist/index.html').href)
   await meter(60)
+  await page.waitForFunction(() => document.querySelector('.brand .emblem')?.naturalWidth > 0)
   await page.screenshot({ path: '.cache/start.png' })
   await item('phone')
   await click('4', panel)
