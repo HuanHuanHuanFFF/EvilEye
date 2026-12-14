@@ -1,0 +1,11 @@
+node_modules/
+.cache/
+dist/
+*.zip
+*.log
+.env
+.env.*
+*.user
+*.suo
+Thumbs.db
+Desktop.ini

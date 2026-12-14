@@ -1,0 +1,19 @@
+Godot Engine test fixture
+online ... true ... steam id ... 90000000000000002 ... steam name ... 测试本机
+initial instance setup with lobby array: [{ "steam_id": 90000000000000001, "steam_name": "小蓝" }, { "steam_id": 90000000000000002, "steam_name": "测试本机" }, { "steam_id": 90000000000000003, "steam_name": "小橙" }, { "steam_id": 90000000000000004, "steam_name": "小粉" }]
+user dict after instance spawn: { "socket_number": 0, "user_id": 90000000000000001, "is_host": true }
+user dict after instance spawn: { "socket_number": 1, "user_id": 90000000000000002, "is_host": false }
+user dict after instance spawn: { "socket_number": 2, "user_id": 90000000000000003, "is_host": false }
+user dict after instance spawn: { "socket_number": 3, "user_id": 90000000000000004, "is_host": false }
+[10:00:00]: sorting packet: { "packet alias": "first round routine", "sent_from": "host", "round_dictionary": { "starting_health": 4 }, "active_round_index": 0, "first_turn_socket": 0, "sockets_to_begin_item_grabbing_on": [0, 1, 2, 3] }
+[10:00:01]: sorting packet: { "packet alias": "grab item", "sent_from": "host", "socket_number": 0, "item_id": 6 }
+[10:00:02]: sorting packet: { "packet alias": "place item", "sent_from": "host", "socket_number": 0, "local_grid_index": 2 }
+[10:00:03]: sorting packet: { "packet alias": "grab item", "sent_from": "host", "socket_number": 1, "item_id": 2 }
+[10:00:04]: sorting packet: { "packet alias": "place item", "sent_from": "host", "socket_number": 1, "local_grid_index": 5 }
+[10:00:05]: sorting packet: { "packet alias": "load shotgun routine", "sent_from": "host", "sequence_dictionary": {"sequence":["hidden"], "sequence_visible":["live","live","live","blank","blank","blank"]}, "first_turn_socket": 0 }
+[10:00:06]: sorting packet: { "packet alias": "interact with item", "sent_from": "host", "socket_number": 0, "item_socket_number":0, "local_grid_index":2, "item_id": 6, "stealing_item":false,"current_shell_in_chamber":"live","phone_verbal_shell":"blank","phone_verbal_index":5 }
+sending packet with target 2: { "packet alias":"shoot user","sent_from":"host" }
+[10:00:07]: sorting packet: { "packet alias":"shoot user request","sent_from":"client" }
+[10:00:08]: sorting packet: { "packet alias": "shoot user", "sent_from": "host","shooter_socket_self":0,"shooter_socket_target":1,"shooter_shell":"live","shooter_sequence_length_after_eject":5,"barrel_sawed_off":false }
+updated health display with value: 3
+[10:00:09]: sorting packet: { "packet alias": "end turn", "sent_from":"host", "next_turn_socket":1, "from_socket":0,"passing_next_turn":true, "shotgun_empty":false, "user_won_game_at_socket":-1 }
