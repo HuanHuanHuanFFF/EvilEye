@@ -209,7 +209,7 @@ internal sealed class GameLogReader {
     }
 }
 
-internal sealed partial class EvilLedger {
+internal sealed partial class EvilEye {
     readonly Timer logTimer=new Timer{Interval=80};
     internal string logFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "Godot","app_userdata","Buckshot Roulette","logs","godot.log");

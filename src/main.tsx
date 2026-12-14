@@ -601,7 +601,7 @@ function App() {
       <header className="top">
         <div className="brand">
           <Emblem />
-          <h1>EvilLedger</h1>
+          <h1>EvilEye 邪眼</h1>
           <span>恶魔轮盘多人记弹器</span>
         </div>
         <nav>

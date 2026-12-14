@@ -5,7 +5,7 @@ using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-internal sealed partial class EvilLedger {
+internal sealed partial class EvilEye {
     [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr handle,out Rect rect);
     [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr handle,ref Point origin);
     [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr handle);
@@ -79,7 +79,7 @@ internal sealed partial class EvilLedger {
         menu.Items.Add("恢复悬浮窗",null,delegate{Recover("restore");});
         menu.Items.Add("打开完整面板",null,delegate{Recover("full");});
         menu.Items.Add("退出记弹器",null,delegate{Close();});
-        tray=new NotifyIcon{Icon=SmallIcon()??Icon,Text="EvilLedger · 双击恢复悬浮窗",ContextMenuStrip=menu,Visible=true};
+        tray=new NotifyIcon{Icon=SmallIcon()??Icon,Text="EvilEye 邪眼 · 双击恢复悬浮窗",ContextMenuStrip=menu,Visible=true};
         tray.DoubleClick+=delegate{Recover("restore");};
     }
     private void Recover(string action){

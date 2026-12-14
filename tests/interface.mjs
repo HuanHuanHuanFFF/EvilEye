@@ -141,7 +141,7 @@ try {
     )
     const path = '.cache/' + lang + '.png'
     await fixture.screenshot({ path })
-    const text = execFileSync(resolve('dist/EvilLedger.exe'), ['--test-ocr', path], {
+    const text = execFileSync(resolve('dist/EvilEye.exe'), ['--test-ocr', path], {
       encoding: 'utf8',
       timeout: 12000,
     })

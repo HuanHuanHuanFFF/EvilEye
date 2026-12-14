@@ -1,7 +1,6 @@
 import type { Item, Kind } from './engine.ts'
 import type { ReactNode } from 'react'
-import ledger from './ledger.svg'
-import ledgerSmall from './ledger-small.svg'
+import eye from './eye-ui.png'
 
 export const colors = ['#b99aff', '#77d6bd', '#ffb86b', '#f586ac']
 const faces = [
@@ -96,8 +95,8 @@ export function Avatar({ id }: { id: number }) {
     </svg>
   )
 }
-export function Emblem({ small = false }: { small?: boolean }) {
-  return <img className="emblem" src={small ? ledgerSmall : ledger} draggable={false} alt="" />
+export function Emblem() {
+  return <img className="emblem" src={eye} draggable={false} alt="" />
 }
 const black = '#161420',
   white = '#fff1d7',

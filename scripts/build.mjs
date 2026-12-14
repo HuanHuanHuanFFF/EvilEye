@@ -14,7 +14,7 @@ const bundle = await build({
   write: false,
   outfile: 'app.js',
   define: { MATCH_WORKER: JSON.stringify(worker.outputFiles[0].text) },
-  loader: { '.woff2': 'dataurl', '.svg': 'dataurl' },
+  loader: { '.woff2': 'dataurl', '.png': 'dataurl' },
   target: 'chrome120',
   legalComments: 'inline',
 })
@@ -27,8 +27,8 @@ await writeFile(
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<link rel="icon" href="data:image/svg+xml;base64,${(await readFile('src/ledger-small.svg')).toString('base64')}">
-<title>EvilLedger · 恶魔轮盘多人记弹器</title>
+<link rel="icon" href="data:image/png;base64,${(await readFile('src/eye-ui.png')).toString('base64')}">
+<title>EvilEye 邪眼 · 恶魔轮盘多人记弹器</title>
 <style>${css}</style></head>
 <body style="margin:0;background:#101014"><div id="root"></div>
 <script>${js.replace(/<\/script/gi, '<\\/script')}</script>

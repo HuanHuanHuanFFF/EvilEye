@@ -19,6 +19,6 @@ Copy-Item -LiteralPath "$lib\runtimes\win-x64\native\WebView2Loader.dll" -Destin
 Copy-Item -LiteralPath "$lib\LICENSE.txt" -Destination 'dist\WebView2-License.txt'
 Copy-Item -LiteralPath "$lib\NOTICE.txt" -Destination 'dist\WebView2-Notice.txt'
 $refs = @("/r:$($metadata.FullName)","/r:$framework\System.Runtime.WindowsRuntime.dll","/r:$framework\System.Runtime.dll","/r:$framework\System.Threading.Tasks.dll",'/r:dist\Microsoft.Web.WebView2.Core.dll','/r:dist\Microsoft.Web.WebView2.WinForms.dll')
-& "$framework\csc.exe" /nologo /utf8output /target:winexe /codepage:65001 /platform:x64 /r:System.Web.Extensions.dll /optimize+ /win32icon:desktop\EvilLedger.ico /out:dist\EvilLedger.exe @refs desktop\EvilLedger.cs desktop\Overlay.cs desktop\GameLog.cs desktop\LogSettings.cs
+& "$framework\csc.exe" /nologo /utf8output /target:winexe /codepage:65001 /platform:x64 /r:System.Web.Extensions.dll /optimize+ /win32icon:desktop\EvilEye.ico /out:dist\EvilEye.exe @refs desktop\EvilEye.cs desktop\Overlay.cs desktop\GameLog.cs desktop\LogSettings.cs
 if($LASTEXITCODE){throw 'Desktop build failed.'}
-Write-Output 'Built dist\EvilLedger.exe'
+Write-Output 'Built dist\EvilEye.exe'

@@ -13,20 +13,21 @@ using Windows.Storage.Streams;
 using Windows.Media.Ocr;
 using Windows.Globalization;
 
-[assembly: System.Reflection.AssemblyTitle("EvilLedger")]
-[assembly: System.Reflection.AssemblyProduct("EvilLedger")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.0.0")]
+[assembly: System.Reflection.AssemblyTitle("EvilEye")]
+[assembly: System.Reflection.AssemblyProduct("EvilEye")]
+[assembly: System.Reflection.AssemblyVersion("1.0.1.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.0.1")]
 [assembly: System.Reflection.AssemblyDescription("恶魔轮盘多人模式记弹器 | Shell tracker for Buckshot Roulette multiplayer.")]
 
-internal sealed partial class EvilLedger : Form {
+internal sealed partial class EvilEye : Form {
     private readonly WebView2 view = new WebView2();
     internal Func<string> GameDirectory=LogSettings.FindGameDirectory;
     // WebView2 localStorage depends on both profile directory and origin.
     // Keep both intact for upgrades, without moving the user's data.
     internal static string ProfileName(string root){
-        return !Directory.Exists(Path.Combine(root,"EvilLedger","WebData")) &&
-            Directory.Exists(Path.Combine(root,"RoundWatch","WebData")) ? "RoundWatch" : "EvilLedger";
+        foreach(var name in new[]{"EvilEye","EvilLedger","RoundWatch"})
+            if(Directory.Exists(Path.Combine(root,name,"WebData")))return name;
+        return "EvilEye";
     }
     private readonly string profile=ProfileName(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
     private string HostName {get{return profile.ToLowerInvariant()+".local";}}
@@ -45,17 +46,18 @@ internal sealed partial class EvilLedger : Form {
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        bool first;
-        using(var guard = new Mutex(true, "Local\\EvilLedger.Multiplayer", out first)){
-            if(!first){
-                MessageBox.Show("记弹器已在运行。若正在使用旧版，请先关闭旧窗口再启动悬浮版。\n悬浮版可以从系统托盘恢复。","EvilLedger · 恶魔轮盘多人记弹器");
+        bool first,legacyFree;
+        using(var guard = new Mutex(true, "Local\\EvilEye.Multiplayer", out first))
+        using(var legacy = new Mutex(true, "Local\\EvilLedger.Multiplayer", out legacyFree)){
+            if(!first||!legacyFree){
+                MessageBox.Show("记弹器已在运行。可以从系统托盘恢复，或先退出旧版再启动邪眼。","EvilEye 邪眼 · 恶魔轮盘多人记弹器");
                 return;
             }
-            Application.Run(new EvilLedger());
+            Application.Run(new EvilEye());
         }
     }
-    public EvilLedger(){
-        Text="EvilLedger · 恶魔轮盘多人记弹器";
+    public EvilEye(){
+        Text="EvilEye 邪眼 · 恶魔轮盘多人记弹器";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor=Color.FromArgb(16,16,20);
         view.DefaultBackgroundColor=BackColor;

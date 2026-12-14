@@ -1,7 +1,7 @@
 {
-  "name": "evilledger",
+  "name": "evileye",
   "description": "恶魔轮盘多人模式记弹器 | Shell tracker for Buckshot Roulette multiplayer.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "type": "module",

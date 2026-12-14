@@ -17,18 +17,20 @@ internal class DesktopSmoke {
         Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER",Path.GetFullPath(".cache/check-profile"));
         var fake=new FakeWindow{FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=false,Opacity=0,StartPosition=FormStartPosition.Manual,Bounds=new Rectangle(20,40,1120,645)};
         fake.Show();
-        var form=new EvilLedger();
+        var form=new EvilEye();
         form.LockKeyCode=Keys.F23;
         var fakeDir=Directory.CreateDirectory(Path.Combine(".cache","check-game-"+Guid.NewGuid().ToString("N"))).FullName;
         File.WriteAllText(Path.Combine(fakeDir,"Buckshot Roulette.exe"),"dummy");
         var config=Path.Combine(fakeDir,"override.cfg");
-        if(EvilLedger.ProfileName(fakeDir)!="EvilLedger")throw new Exception("Incorrect new profile");
-        var legacy=Directory.CreateDirectory(Path.Combine(fakeDir,"RoundWatch","WebData"));
-        if(EvilLedger.ProfileName(fakeDir)!="RoundWatch")throw new Exception("Old WebView profile not preserved");
-        legacy.Delete();legacy.Parent.Delete();
-        File.WriteAllText(config,"; RoundWatch - per-line logging\n[application]\nrun/flush_stdout_on_print=true\n");
-        if(LogSettings.Update(fakeDir,"get")!="on" || LogSettings.Update(fakeDir,"off")!="off" || File.Exists(config))
-            throw new Exception("Legacy logging configuration not recognized");
+        if(EvilEye.ProfileName(fakeDir)!="EvilEye")throw new Exception("Incorrect new profile");
+        foreach(var name in new[]{"RoundWatch","EvilLedger"}){
+            var legacy=Directory.CreateDirectory(Path.Combine(fakeDir,name,"WebData"));
+            if(EvilEye.ProfileName(fakeDir)!=name)throw new Exception("Old WebView profile not preserved");
+            legacy.Delete();legacy.Parent.Delete();
+            File.WriteAllText(config,"; "+name+" - per-line logging\n[application]\nrun/flush_stdout_on_print=true\n");
+            if(LogSettings.Update(fakeDir,"get")!="on" || LogSettings.Update(fakeDir,"off")!="off" || File.Exists(config))
+                throw new Exception("Legacy logging configuration not recognized");
+        }
         form.GameDirectory=()=>fakeDir;
         form.LocateGame=()=>fake.Handle;
         DateTime session=DateTime.MinValue;
@@ -46,7 +48,7 @@ internal class DesktopSmoke {
         view.NavigationCompleted+=async (s,e)=>{
             try{
                 if(!e.IsSuccess)throw new Exception(e.WebErrorStatus.ToString());
-                if(!form.Text.StartsWith("EvilLedger"))throw new Exception("Wrong desktop title");
+                if(!form.Text.StartsWith("EvilEye"))throw new Exception("Wrong desktop title");
                 var web=view.CoreWebView2;
                 await Task.Delay(300);
                 await web.ExecuteScriptAsync("localStorage.clear(); if(!document.querySelector('.floating'))document.querySelector('.float-entry').click()");

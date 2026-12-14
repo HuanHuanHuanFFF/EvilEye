@@ -257,25 +257,26 @@ try {
   assert.equal(await page.locator('.probabilities b.live').innerText(), '66.7%')
   await page.locator('.hud-head [title=撤销]').click()
   assert.equal(await page.locator('.probabilities b.live').innerText(), '75%')
-  assert.match(await page.title(), /^EvilLedger/)
+  assert.match(await page.title(), /^EvilEye/)
   await page.evaluate(() => {
     for (const key of ['match', 'overlay', 'log-mode', 'signatures']) {
-      const name = 'evilledger.' + key + '.v1'
+      const name = 'evileye.' + key + '.v1'
       const value = key === 'signatures' ? '[]' : localStorage.getItem(name)
       if (!value) throw new Error('Missing test setting ' + name)
-      localStorage.setItem('roundwatch.' + key + '.v1', value)
+      localStorage.setItem('roundwatch.' + key + '.v1', key === 'match' ? '{}' : value)
+      if (key !== 'signatures') localStorage.setItem('evilledger.' + key + '.v1', value)
       localStorage.removeItem(name)
     }
   })
   await page.reload()
   await page.locator('.hud-head .sync-button').filter({ hasText: '手动' }).waitFor()
   assert.equal(await page.locator('.probabilities b.live').innerText(), '75%')
-  assert.equal(await page.evaluate(() => localStorage.getItem('evilledger.signatures.v1')), '[]')
+  assert.equal(await page.evaluate(() => localStorage.getItem('evileye.signatures.v1')), '[]')
   await page.locator('.h-live').click()
   await page.reload()
   await page.locator('.hud-head').waitFor()
   assert.equal(await page.locator('.probabilities b.live').innerText(), '66.7%')
-  console.log('PASS  EvilLedger title, legacy settings import and precedence of new data')
+  console.log('PASS  EvilEye title, legacy settings import and precedence of new data')
   console.log(
     'PASS  automatic mode, duplicate-key protection, returning to manual data, review, handover and undo',
   )

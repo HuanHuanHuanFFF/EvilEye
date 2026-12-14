@@ -244,7 +244,7 @@ export function Overlay({
             >
               <span className="move" onPointerDown={drag} title="拖动悬浮条">
                 <GripVertical />
-                <Emblem small />
+                <Emblem />
               </span>
               <span className="mini-count live">
                 <Shell small kind="live" />
@@ -273,7 +273,7 @@ export function Overlay({
               <div className="hud-head">
                 <span className="move" onPointerDown={drag} title={'按住拖动 · ' + link}>
                   <GripVertical />
-                  <Emblem small />
+                  <Emblem />
                   <i className={state.attached ? 'connected' : ''} />
                 </span>
                 <button

@@ -1,11 +1,11 @@
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
-$files=@('EvilLedger.exe','index.html','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll','licenses.txt','WebView2-License.txt','WebView2-Notice.txt')
+$files=@('EvilEye.exe','index.html','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll','licenses.txt','WebView2-License.txt','WebView2-Notice.txt')
 $paths=$files | ForEach-Object { (Resolve-Path -LiteralPath (Join-Path 'dist' $_)).Path }
 $paths+=(Resolve-Path -LiteralPath 'README.md').Path
 $paths+=(Resolve-Path -LiteralPath 'LICENSE').Path
 $docs=@('docs/icon.png','docs/overlay.png','docs/dashboard.png','docs/guide.md')
-$bundle='EvilLedger-Windows-x64.zip'
+$bundle='EvilEye-Windows-x64.zip'
 Compress-Archive -LiteralPath $paths -DestinationPath $bundle -Force
 $archive=[IO.Compression.ZipFile]::Open((Resolve-Path -LiteralPath $bundle),[IO.Compression.ZipArchiveMode]::Update)
 try {

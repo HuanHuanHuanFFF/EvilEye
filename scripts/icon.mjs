@@ -1,35 +1,31 @@
-// Render the same pixel artwork used by the HUD. Run npm run icon after editing the SVGs.
+// Build the web, documentation and Windows icons from the transparent master.
 import { chromium } from 'playwright-core'
 import { readFile, writeFile } from 'node:fs/promises'
 
 const sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
-const source = async (name) =>
-  'data:image/svg+xml;base64,' + (await readFile('src/' + name + '.svg')).toString('base64')
-const normal = await source('ledger')
-const small = await source('ledger-small')
+const source = 'data:image/png;base64,' + (await readFile('src/eye.png')).toString('base64')
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
 const frames = []
 try {
   const page = await browser.newPage()
+  await page.setContent('<img id="source" src="' + source + '">')
   for (const size of sizes) {
-    const { pixels, png } = await page.evaluate(
-      async ({ svg, size }) => {
-        const img = new Image()
-        img.src = svg
-        await img.decode()
-        const canvas = document.createElement('canvas')
-        canvas.width = canvas.height = size
-        const ctx = canvas.getContext('2d')
-        ctx.imageSmoothingEnabled = false
-        ctx.drawImage(img, 0, 0, size, size)
-        return size >= 96
-          ? { png: canvas.toDataURL().split(',')[1] }
-          : { pixels: [...ctx.getImageData(0, 0, size, size).data] }
-      },
-      { svg: size <= 20 ? small : normal, size },
-    )
+    const { pixels, png } = await page.evaluate(async (size) => {
+      const img = document.getElementById('source')
+      await img.decode()
+      if (img.naturalWidth !== img.naturalHeight) throw Error('Square icon required')
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = size
+      const ctx = canvas.getContext('2d')
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(img, 0, 0, size, size)
+      return size >= 96
+        ? { png: canvas.toDataURL().split(',')[1] }
+        : { pixels: [...ctx.getImageData(0, 0, size, size).data] }
+    }, size)
     if (png) {
       const frame = Buffer.from(png, 'base64')
+      if (size === 96) await writeFile('src/eye-ui.png', frame)
       if (size === 256) await writeFile('docs/icon.png', frame)
       frames.push(frame)
     } else {
@@ -74,4 +70,4 @@ for (const [i, frame] of frames.entries()) {
   directory.writeUInt32LE(offset, entry + 12)
   offset += frame.length
 }
-await writeFile('desktop/EvilLedger.ico', Buffer.concat([directory, ...frames]))
+await writeFile('desktop/EvilEye.ico', Buffer.concat([directory, ...frames]))

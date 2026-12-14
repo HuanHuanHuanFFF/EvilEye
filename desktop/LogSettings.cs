@@ -13,8 +13,8 @@ internal static class LogSettings {
     static byte[] Settings(string name){
         return Encoding.ASCII.GetBytes("; "+name+" - per-line logging\n[application]\nrun/flush_stdout_on_print=true\n");
     }
-    static readonly byte[] Config=Settings("EvilLedger");
-    static readonly byte[] Legacy=Settings("RoundWatch");
+    static readonly byte[] Config=Settings("EvilEye");
+    static readonly byte[][] Supported={Config,Settings("EvilLedger"),Settings("RoundWatch")};
 
     public static string FindGameDirectory(){
         var steam=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam","SteamPath",null) as string;
@@ -39,9 +39,9 @@ internal static class LogSettings {
         var file=new FileInfo(path);
         if(file.Exists){
             if((file.Attributes&FileAttributes.ReparsePoint)!=0 ||
-                (file.Length!=Config.Length && file.Length!=Legacy.Length))return "custom";
+                !Supported.Any(setting=>setting.Length==file.Length))return "custom";
             var existing=File.ReadAllBytes(path);
-            if(!existing.SequenceEqual(Config)&&!existing.SequenceEqual(Legacy))return "custom";
+            if(!Supported.Any(setting=>setting.SequenceEqual(existing)))return "custom";
             if(action!="off")return "on";
             File.Delete(path);
             return "off";
