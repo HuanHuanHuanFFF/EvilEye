@@ -437,7 +437,7 @@ export function Overlay({
                 {auto ? (
                   <button
                     className="hud-recent"
-                    onClick={() => open(feed.problem ? 'feed' : 'logs')}
+                    onClick={() => open(feed.problem && feed.phase !== '部分同步' ? 'feed' : 'logs')}
                     title={last}
                   >
                     <b>
@@ -449,7 +449,7 @@ export function Overlay({
                             ? '待装填'
                             : '轮到' + r.players[r.active].name}
                     </b>
-                    <span>{feed.problem || last}</span>
+                    <span>{feed.phase === '部分同步' ? last : feed.problem || last}</span>
                     <ChevronDown />
                   </button>
                 ) : (
@@ -530,7 +530,7 @@ export function Overlay({
         {floating && state.locked && (
           <div className="locked-note">
             <MousePointer2Off />
-            穿透中 · Ctrl + Alt + F8 恢复
+            穿透中 · Ctrl+Alt+F8 或按住 Ctrl+Alt 悬停 1 秒
           </div>
         )}
       </div>
@@ -590,8 +590,8 @@ export function Overlay({
             })}
           </div>
           <p className="hint">
-            按住顶部或概率区拖动。Ctrl + Alt + F8 切换鼠标穿透。游戏或悬浮窗在前台时，Ctrl + Alt 加 1 / 2
-            记实弹或空弹，3 切目标，4 撤销。
+            按住顶部或概率区拖动。Ctrl + Alt + F8 切换穿透。按住 Ctrl + Alt 并将鼠标停在悬浮窗上 1
+            秒也能解除穿透。 手动模式下，Ctrl + Alt 加 1 / 2 记实弹或空弹，3 切目标，4 撤销。
           </p>
           {!state.canLock && <p className="live">穿透快捷键被占用，请释放后重开悬浮窗。</p>}
           {state.conflict && <p className="live">以下快捷键被占用 · {state.conflict}</p>}

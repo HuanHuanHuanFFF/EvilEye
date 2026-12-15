@@ -9,6 +9,26 @@ using Microsoft.Web.WebView2.WinForms;
 internal class DesktopSmoke {
     sealed class FakeWindow:Form { protected override bool ShowWithoutActivation {get{return true;}} }
     [DllImport("user32.dll",EntryPoint="GetWindowLongW")] static extern int GetStyle(IntPtr h,int item);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h,int msg,IntPtr id,IntPtr param);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int w,int height,uint flags);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    static async Task CheckRepin(EvilEye form) {
+        var foreground=GetForegroundWindow();
+        if(!SetWindowPos(form.Handle,(IntPtr)(-2),0,0,0,0,0x13)||(GetStyle(form.Handle,-20)&8)!=0)
+            throw new Exception("Cannot simulate dropped topmost style");
+        await Task.Delay(520);
+        if((GetStyle(form.Handle,-20)&8)==0)throw new Exception("HUD did not recover native topmost flag");
+        if(foreground!=form.Handle&&GetForegroundWindow()==form.Handle)throw new Exception("Repin stole focus");
+    }
+    static void Hotkey(EvilEye form){
+        if(!PostMessage(form.Handle,0x0312,(IntPtr)7120,(IntPtr)(((int)form.LockKeyCode<<16)|3)))
+            throw new Exception("Could not post test hotkey");
+    }
+    static async Task CheckUnlocked(EvilEye form,WebView2 view,string reason){
+        if(form.IsLocked||(GetStyle(form.Handle,-20)&0x8000020)!=0 ||
+            await view.CoreWebView2.ExecuteScriptAsync("!!document.querySelector('.locked-note')")!="false")
+            throw new Exception("Unlock failed: "+reason);
+    }
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     [STAThread]
     static int Main() {
@@ -19,6 +39,9 @@ internal class DesktopSmoke {
         fake.Show();
         var form=new EvilEye();
         form.LockKeyCode=Keys.F23;
+        bool chord=false,modifiers=false,hover=false;
+        form.UnlockKeyDown=key=>key==Keys.F23?chord:modifiers;
+        form.UnlockPointer=()=>hover?new Point(form.Left+10,form.Top+10):new Point(-100,-100);
         var fakeDir=Directory.CreateDirectory(Path.Combine(".cache","check-game-"+Guid.NewGuid().ToString("N"))).FullName;
         File.WriteAllText(Path.Combine(fakeDir,"Buckshot Roulette.exe"),"dummy");
         var config=Path.Combine(fakeDir,"override.cfg");
@@ -51,7 +74,7 @@ internal class DesktopSmoke {
                 if(!form.Text.StartsWith("EvilEye"))throw new Exception("Wrong desktop title");
                 var web=view.CoreWebView2;
                 await Task.Delay(300);
-                await web.ExecuteScriptAsync("localStorage.clear(); if(!document.querySelector('.floating'))document.querySelector('.float-entry').click()");
+                await web.ExecuteScriptAsync("localStorage.clear(); if(!document.querySelector('.floating'))document.querySelector('.float-entry').click(); else document.querySelector('.tiny [aria-label=展开悬浮窗]')?.click()");
                 await Task.Delay(300);
                 string content=await web.ExecuteScriptAsync("[innerWidth,innerHeight,document.querySelector('.hud-frame').offsetHeight,window.devicePixelRatio]");
                 File.AppendAllText(report,"First layout: "+form.Bounds+" "+content+"\n");
@@ -63,20 +86,38 @@ internal class DesktopSmoke {
                 File.AppendAllText(report,"After resize: "+form.Bounds+"\n");
                 if(form.Width<=before||!fake.Bounds.Contains(form.Bounds)||Math.Abs(form.Right-fake.Right)>20)
                     throw new Exception("Game tracking failed");
+                await CheckRepin(form);
                 await web.ExecuteScriptAsync("document.querySelector('button[title=收起为悬浮条]').click()");
                 await Task.Delay(250);
                 if(form.Height>90||form.Width>300)throw new Exception("Fold failed "+form.Bounds);
                 await web.ExecuteScriptAsync("document.querySelector('.tiny [aria-label=鼠标穿透]').click()");
                 await Task.Delay(150);
                 if(!form.IsLocked||(GetStyle(form.Handle,-20)&0x80020)!=0x80020)throw new Exception("Mouse passthrough failed");
-                await web.ExecuteScriptAsync("window.chrome.webview.postMessage('lock')");
+                await CheckRepin(form);
+                if(!form.IsLocked||(GetStyle(form.Handle,-20)&0x80020)!=0x80020)throw new Exception("Repin broke click through");
+                Hotkey(form);
                 await Task.Delay(150);
-                if(form.IsLocked||(GetStyle(form.Handle,-20)&0x20)!=0)throw new Exception("Unlock failed");
+                await CheckUnlocked(form,view,"mini hotkey message");
+                modifiers=chord=true;
+                Hotkey(form);
+                await Task.Delay(230);
+                if(!form.IsLocked)throw new Exception("Holding the activation key immediately unlocked");
+                chord=modifiers=false;
+                await Task.Delay(130);
+                chord=modifiers=true; // no WM_HOTKEY: key state alone must unlock
+                await Task.Delay(180);
+                await CheckUnlocked(form,view,"missed hotkey message");
+                Hotkey(form); // late notification of the same press
+                await Task.Delay(90);
+                await CheckUnlocked(form,view,"late message must not re-lock");
+                modifiers=chord=false;
+                await Task.Delay(170);
                 await web.ExecuteScriptAsync("document.querySelector('[aria-label=展开悬浮窗]').click()");
                 await Task.Delay(200);
                 await web.ExecuteScriptAsync("document.querySelector('.hud-head [title=完整面板]').click()");
                 await Task.Delay(240);
-                if(form.FormBorderStyle!=FormBorderStyle.Sizable||form.TopMost)throw new Exception("Full window restore failed");
+                if(form.FormBorderStyle!=FormBorderStyle.Sizable||form.TopMost||(GetStyle(form.Handle,-20)&8)!=0)throw new Exception("Full window restore failed");
+                File.AppendAllText(report,"PASS: recovered native topmost in HUD and locked mini without taking focus; full window unpinned.\n");
                 File.AppendAllText(report,"PASS: borderless HUD, game movement/resize, mini mode, click-through styles, unlock, restored full window.\n");
                 await web.ExecuteScriptAsync("document.querySelector('.float-entry').click()");
                 await Task.Delay(280);
@@ -192,6 +233,19 @@ internal class DesktopSmoke {
                 File.SetLastWriteTimeUtc(form.logFile,session);
                 await Task.Delay(1500);
                 if(await web.ExecuteScriptAsync("document.querySelector('.hud-head .sync-button').innerText")!="\"同步中\"")throw new Exception("Game restart missed");
+                await web.ExecuteScriptAsync("document.querySelector('.hud-head [aria-label=鼠标穿透]').click()");
+                await Task.Delay(150);
+                if(!form.IsLocked)throw new Exception("Cannot lock while tracking");
+                modifiers=true;
+                await Task.Delay(1100);
+                if(!form.IsLocked)throw new Exception("Unlocked outside HUD");
+                hover=true;
+                await Task.Delay(350);
+                if(!form.IsLocked)throw new Exception("Short hover unlocked HUD");
+                await Task.Delay(920);
+                await CheckUnlocked(form,view,"Ctrl+Alt hover during live tracking");
+                modifiers=hover=false;
+                File.AppendAllText(report,"PASS: hotkey message, held key, missed/late message, live hover fallback and styles.\n");
                 await web.ExecuteScriptAsync("localStorage.clear()");
                 File.AppendAllText(report,"PASS: stale file ignored, live join, public and private observations, incomplete line, append, replacement, process exit and restart.\n");
                 code=0;

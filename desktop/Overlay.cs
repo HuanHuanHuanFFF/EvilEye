@@ -14,14 +14,18 @@ internal sealed partial class EvilEye {
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr handle);
     [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr handle,int id,uint modifiers,uint key);
     [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr handle,int id);
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll",EntryPoint="GetWindowLongW")] private static extern int GetStyle(IntPtr handle,int item);
     [DllImport("user32.dll",EntryPoint="SetWindowLongW")] private static extern int SetStyle(IntPtr handle,int item,int value);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr handle,IntPtr after,int x,int y,int width,int height,uint flags);
     [StructLayout(LayoutKind.Sequential)] private struct Rect { public int left,top,right,bottom; }
-    private const int ExStyle=-20, Transparent=0x20, Layered=0x80000, NoActivate=0x8000000;
+    private const int ExStyle=-20, TopmostStyle=0x8, Transparent=0x20, Layered=0x80000, NoActivate=0x8000000;
     private const int LockId=7120, FirstAction=7121;
     private readonly Timer followTimer=new Timer{Interval=240};
     private readonly Timer dragTimer=new Timer{Interval=15};
+    private readonly Timer unlockTimer=new Timer{Interval=35};
+    private readonly Stopwatch hoverHold=new Stopwatch(), fallbackUnlock=new Stopwatch();
+    private bool waitForKeyUp;
     private readonly string[] actionNames={"live","blank","target","undo"};
     private readonly bool[] bound=new bool[4];
     private NotifyIcon tray;
@@ -44,6 +48,8 @@ internal sealed partial class EvilEye {
     private Size rounded;
     internal Func<IntPtr> LocateGame = FindGame;
     internal Keys LockKeyCode=Keys.F8;
+    internal Func<Keys,bool> UnlockKeyDown=key=>(GetAsyncKeyState((int)key)&0x8000)!=0;
+    internal Func<Point> UnlockPointer=()=>Cursor.Position;
     internal bool IsLocked {get{return locked;}}
     protected override bool ShowWithoutActivation {get{return overlay;}}
 
@@ -67,8 +73,10 @@ internal sealed partial class EvilEye {
         Bounds=new Rectangle(work.Right-346,work.Top+14,332,219);
         followTimer.Tick+=delegate{RefreshOverlay();};
         dragTimer.Tick+=delegate{DragFrame();};
+        unlockTimer.Tick+=delegate{CheckUnlock();};
         FormClosed+=delegate{
-            followTimer.Stop();dragTimer.Stop();
+            followTimer.Stop();dragTimer.Stop();unlockTimer.Dispose();
+            ready=false;
             BindKeys(false);
             if(tray!=null){tray.Visible=false;var image=tray.Icon;tray.Dispose();if(image!=Icon)image.Dispose();}
         };
@@ -184,7 +192,12 @@ internal sealed partial class EvilEye {
         }
         if(m.Msg==0x0312 && overlay){
             int id=m.WParam.ToInt32();
-            if(id==LockId)SetLocked(!locked);
+            if(id==LockId){
+                // A delayed WM_HOTKEY for the press already handled by the
+                // fallback must not switch click-through straight back on.
+                if(locked||!fallbackUnlock.IsRunning||fallbackUnlock.ElapsedMilliseconds>250)
+                    SetLocked(!locked);
+            }
             else if(id>=FirstAction&&id<FirstAction+4&&mode!="dialog"&&
                     (ContainsFocus||(game!=IntPtr.Zero&&GetForegroundWindow()==game)))
                 SendUI("command|"+actionNames[id-FirstAction]);
@@ -195,8 +208,32 @@ internal sealed partial class EvilEye {
     private void SetLocked(bool value){
         if(value&&(!overlay||mode=="dialog"||!lockKey))return;
         locked=value;
+        hoverHold.Reset();
+        waitForKeyUp=locked&&UnlockKeyDown(LockKeyCode);
+        unlockTimer.Enabled=locked;
         if(overlay)UpdateOpacity();
         if(ready)RefreshOverlay();
+    }
+    private void CheckUnlock(){
+        if(!locked)return;
+        // Only sample the unlock chord while click-through is active.
+        bool key=UnlockKeyDown(LockKeyCode);
+        if(waitForKeyUp){
+            if(key)return;
+            waitForKeyUp=false;
+        }
+        bool modifiers=UnlockKeyDown(Keys.ControlKey)&&UnlockKeyDown(Keys.Menu);
+        if(modifiers&&key){
+            fallbackUnlock.Restart();
+            SetLocked(false);
+            return;
+        }
+        if(!modifiers||!Visible||IsIconic(Handle)||!Bounds.Contains(UnlockPointer())){
+            hoverHold.Reset();
+            return;
+        }
+        if(!hoverHold.IsRunning)hoverHold.Start();
+        if(hoverHold.ElapsedMilliseconds>=1000)SetLocked(false);
     }
     private void UpdateOpacity(){
         double opacity=!ShowInTaskbar?0:mode=="dialog"?1:alpha/100.0;
@@ -259,6 +296,10 @@ internal sealed partial class EvilEye {
         BindKeys(!tracking&&(ContainsFocus||(game!=IntPtr.Zero&&GetForegroundWindow()==game)));
         UpdateOpacity();
         ApplyLayout(available);
+        // WinForms' cached TopMost property can stay true after Windows
+        // drops WS_EX_TOPMOST. Repair only the HUD, without activating it.
+        if((GetStyle(Handle,ExStyle)&TopmostStyle)==0)
+            SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x0013); // NOSIZE | NOMOVE | NOACTIVATE
         string hotkeys="";
         for(int i=0;i<bound.Length;i++)if(keysActive&&!bound[i])hotkeys+=(i+1).ToString();
         string info=String.Join("|","overlay",attached?"1":"0",available.Width,available.Height,

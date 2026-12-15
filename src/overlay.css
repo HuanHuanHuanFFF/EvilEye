@@ -621,6 +621,10 @@ nav .primary.float-entry:hover {
   width: 12px;
   height: 12px;
 }
+.tiny .locked-note {
+  font-size: 10px;
+  min-height: 21px;
+}
 .locked .mini-row:before,
 .locked .mini-progress {
   bottom: 21px;

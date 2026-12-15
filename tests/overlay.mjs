@@ -87,6 +87,8 @@ try {
   await send('command|blank')
   await send('overlay|1|2560|1440|1|1|')
   await inspect('hudlocked')
+  assert.match(await page.locator('.locked-note').innerText(), /Ctrl\+Alt\+F8.*悬停 1 秒/)
+  assert.ok((await page.locator('.locked-note').boundingBox()).height < 25)
   await send('overlay|1|2560|1440|0|1|')
   await page.getByLabel('展开悬浮窗').click()
   await view(332, 215)
@@ -304,6 +306,37 @@ try {
   console.log(
     'PASS  spent shots and beer stay in place until reload, remaining numbers follow the phone',
   )
+  await append(
+    { type: 'load', first: 2, live: 2, blank: 3 },
+    { type: 'grab', seat: 0, id: 3 },
+    { type: 'place', seat: 0, cell: 0 },
+    { type: 'grab', seat: 0, id: 9 },
+    { type: 'place', seat: 0, cell: 1 },
+    { type: 'shot', seat: 2, target: 1, kind: 'blank', double: true, left: 4 },
+    { type: 'item', id: 3, seat: 1, owner: 0, cell: 1, steal: true },
+  )
+  await page
+    .locator('.hud-recent')
+    .getByText(/干扰器/)
+    .waitFor()
+  assert.equal(await page.locator('.hud-remaining').innerText(), '4/5')
+  assert.equal(await page.locator('.probabilities b.live').innerText(), '50%')
+  assert.equal(await page.locator('.hud-head .sync-button').innerText(), '同步中')
+  await inspect('inventory-recovery')
+  await append(
+    { type: 'leave', seat: 1 },
+    { type: 'pass', next: 0 },
+    { type: 'shot', seat: 0, target: 0, kind: 'live', double: false, left: 2 },
+  )
+  await page.locator('.hud-head .sync-button').filter({ hasText: '部分同步' }).waitFor()
+  assert.equal(await spent.count(), 3)
+  assert.equal(await queue.count(), 2)
+  assert.equal(await page.locator('.probabilities b.live').innerText(), '—')
+  await inspect('gap-recovery')
+  await append({ type: 'shot', seat: 2, target: 0, kind: 'live', double: false, left: 1 })
+  await page.locator('.hud-queue .now.blank').waitFor()
+  assert.equal(await page.locator('.hud-head .sync-button').innerText(), '同步中')
+  console.log('PASS  shifted item cell, disconnect, partial sync and same-load recovery')
   await send('feed|' + JSON.stringify({ ...batch, events: [batch.events[0]] }))
   await append({ type: 'loading', live: 4, blank: 2, first: 1 })
   await page.locator('.hud-head .sync-button').filter({ hasText: '装填中' }).waitFor()

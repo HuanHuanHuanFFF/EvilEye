@@ -32,6 +32,12 @@ try {
   assert.equal(confirmed.phase, '同步中')
   assert.equal(confirmed.stats.loads, 1)
   assert.equal(confirmed.snapshot().round.stage, 1)
+  const passed = checkPrefix(
+    load +
+      '\n' +
+      '[10:00:06]: sorting packet: {"packet alias":"pass turn","sent_from":"host","socket_to_pass_turn_to":2}\n',
+  )
+  assert.equal(passed.seats[passed.view.round.active], 2)
   const nine = load.replace('"sequence_visible":[', '"sequence_visible":["live","live","blank",')
   assert.equal(checkPrefix(nine + '\n', false).snapshot().round.slots.length, 9)
   assert.equal(

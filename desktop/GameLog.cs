@@ -24,7 +24,7 @@ internal sealed class GameLogParser {
     static readonly Regex Health=new Regex(@"^updated health display with value: (\d+)");
     static readonly HashSet<string> Accepted=new HashSet<string>{
         "first round routine","grab item","place item","load shotgun routine","interact with item",
-        "secondary item interaction","shoot user","end turn","game conclusion","initial instance setup"
+        "secondary item interaction","shoot user","end turn","pass turn","game conclusion","initial instance setup"
     };
     static int Num(Row row,string key){return Convert.ToInt32(row[key]);}
     static string Kind(object o){
@@ -90,6 +90,8 @@ internal sealed class GameLogParser {
             case "shoot user":
                 return new Row{{"type","shot"},{"seat",Num(p,"shooter_socket_self")},{"target",Num(p,"shooter_socket_target")},
                     {"kind",Kind(p["shooter_shell"])},{"left",Num(p,"shooter_sequence_length_after_eject")},{"double",(bool)p["barrel_sawed_off"]}};
+            case "pass turn":
+                return new Row{{"type","pass"},{"next",Num(p,"socket_to_pass_turn_to")}};
             case "end turn":
                 return new Row{{"type","turn"},{"next",Num(p,"next_turn_socket")},{"empty",(bool)p["shotgun_empty"]},
                     {"from",Num(p,"from_socket")},{"pass",(bool)p["passing_next_turn"]},

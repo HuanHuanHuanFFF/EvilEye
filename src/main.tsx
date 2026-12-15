@@ -72,7 +72,7 @@ const pct = (p: number) => +(p * 100).toFixed(1)
 const pad = (i: number) => String(i).padStart(2, '0')
 type ViewProps = { r: Round; open: (d: Dialog) => void; send: (a: Action) => void; auto: boolean }
 
-function Gauge({ p }: { p?: number }) {
+function Gauge({ p, pending }: { p?: number; pending: boolean }) {
   const arc = (a: number, b: number, rad = 88) => {
     const pt = (angle: number) => [
       110 + rad * Math.cos((angle * Math.PI) / 180),
@@ -131,7 +131,7 @@ function Gauge({ p }: { p?: number }) {
       </div>
       <div className="other">
         <i />
-        {p === undefined ? '等待装填' : '空弹 ' + pct(1 - p) + '%'}
+        {p === undefined ? (pending ? '弹序记录不全' : '等待装填') : '空弹 ' + pct(1 - p) + '%'}
       </div>
     </div>
   )
@@ -149,7 +149,11 @@ function Chamber({
   const n = remaining(r)
   const finished = auto ? ended : alive(r) < 2
   const numeric = (live: boolean) =>
-    auto && !n ? '—' : (live ? totals : [...totals].reverse().map((x) => n - x)).join('/')
+    auto && !n
+      ? '—'
+      : !cases && totals.length > 1
+        ? '未知'
+        : (live ? totals : [...totals].reverse().map((x) => n - x)).join('/')
   return (
     <section className="card chamber">
       <div className="section">
@@ -169,8 +173,11 @@ function Chamber({
         )}
       </div>
       <div className="instrument">
-        <div className="meter" title={'根据你的信息，共 ' + cases + ' 种符合条件的排列'}>
-          <Gauge p={next} />
+        <div
+          className="meter"
+          title={cases ? '根据你的信息，共 ' + cases + ' 种符合条件的排列' : '仅显示已确认的结果'}
+        >
+          <Gauge p={next} pending={n > 0} />
         </div>
         <div className="rack">
           <div className="counts">
@@ -209,8 +216,7 @@ function Chamber({
                   title={
                     position +
                     ' · 实弹 ' +
-                    pct(probs[i]) +
-                    '%' +
+                    (probs[i] === undefined ? '未知' : pct(probs[i]) + '%') +
                     (s.flip ? ' · 已逆转' : '') +
                     ' · 点击查看或标记'
                   }
@@ -238,7 +244,13 @@ function Chamber({
               </span>
             )}
             <span>
-              {!n ? '等待装填' : totals.length > 1 ? '剩余数量有多种可能' : cases + ' 种可能排列'}
+              {!n
+                ? '等待装填'
+                : !cases
+                  ? '仅显示已确认的结果'
+                  : totals.length > 1
+                    ? '剩余数量有多种可能'
+                    : cases + ' 种可能排列'}
             </span>
           </div>
         </div>

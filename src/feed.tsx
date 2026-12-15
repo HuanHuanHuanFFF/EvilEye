@@ -89,7 +89,9 @@ export function useGameLog() {
     state.mode === 'off'
       ? '手动'
       : problem
-        ? '需核对'
+        ? state.phase === '部分同步' && state.status === 'live'
+          ? '部分同步'
+          : '需核对'
         : review
           ? '回放'
           : state.status === 'waiting'

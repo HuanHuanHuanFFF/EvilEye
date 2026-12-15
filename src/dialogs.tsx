@@ -246,13 +246,15 @@ export function SlotDialog({ r, send, close, pos, auto }: Props & { pos: number 
             {s.used
               ? s.used === 'shot'
                 ? '已使用'
-                : '啤酒已退出'
+                : s.used === 'unknown'
+                  ? '已使用 · 记录缺失'
+                  : '啤酒已退出'
               : (pos === r.index ? '下一发' : '从当前算起') + ' · 原装填第 ' + (pos + 1) + ' 发'}
             {s.flip ? ' · 已逆转' : ''}
           </h3>
           <p>
             {actual ? (s.public ? '公开信息' : '仅自己可见') : certain ? '由已知条件推得' : '结果未知'} ·
-            实弹概率 {+(100 * prob).toFixed(1)}%
+            实弹概率 {prob === undefined ? '未知' : +(100 * prob).toFixed(1) + '%'}
           </p>
         </div>
       </div>

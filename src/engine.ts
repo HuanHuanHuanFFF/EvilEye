@@ -34,7 +34,14 @@ export type Player = {
   seen: number[]
   calls: number[][]
 }
-export type Slot = { flip: boolean; raw?: Kind; public?: boolean; used?: 'shot' | 'beer' }
+export type Slot = {
+  flip: boolean
+  raw?: Kind
+  public?: boolean
+  used?: 'shot' | 'beer' | 'unknown'
+  // Public result is known, but prior events cannot explain the original type.
+  result?: Kind
+}
 export type Round = {
   players: Player[]
   max: number
@@ -99,7 +106,7 @@ export const remaining = (r: Round) => r.slots.length - r.index
 export const MAX_LOAD = 12
 export const alive = (r: Round) => r.players.filter((p) => p.hp > 0).length
 export const kindAt = (s: Slot): Kind | undefined =>
-  s.raw && (s.flip ? (s.raw === 'live' ? 'blank' : 'live') : s.raw)
+  s.result ?? (s.raw && (s.flip ? (s.raw === 'live' ? 'blank' : 'live') : s.raw))
 export function init(c: Config, observed = false): Round {
   requireThat(
     c.names.length >= (observed ? 1 : 2) && c.names.length <= 4 && c.max >= 1 && c.max <= 10,
@@ -158,25 +165,52 @@ function sequences(n: number, k: number) {
   }
   return byCount.get(id)!
 }
-function worlds(r: Round, onlyPublic = false) {
-  const out = sequences(r.slots.length, r.live).filter((b) =>
+function compatible(r: Round, onlyPublic = false) {
+  return sequences(r.slots.length, r.live).filter((b) =>
     r.slots.every(
       (s, i) => !s.raw || (onlyPublic && !s.public) || !!(b & (1 << i)) === (s.raw === 'live'),
     ),
   )
+}
+function worlds(r: Round, onlyPublic = false) {
+  const out = compatible(r, onlyPublic)
   requireThat(out.length, '这个结果与装填数量或已知信息冲突，请先撤销或修正记录')
   return out
 }
 const bit = (b: number, i: number) => !!(b & (1 << i))
 export function forecast(r: Round, onlyPublic = false) {
+  if (r.slots.some((s) => s.result)) {
+    // Retain the actual results and directly known hints. Do not guess which
+    // earlier event caused a contradiction with the announced load.
+    const probs = r.slots.map((s) => {
+      const k = onlyPublic && !s.public ? undefined : kindAt(s)
+      return k ? Number(k === 'live') : undefined
+    })
+    const left = probs.slice(r.index)
+    const min = left.filter((p) => p === 1).length
+    const max = left.length - left.filter((p) => p === 0).length
+    return {
+      probs,
+      next: probs[r.index],
+      totals: Array.from({ length: max - min + 1 }, (_, i) => min + i),
+      cases: 0,
+    }
+  }
   const all = worlds(r, onlyPublic)
   const values = all.map((b) => r.slots.map((s, i) => Number(bit(b, i) !== s.flip)))
   const counts = values.map((v) => v.slice(r.index).reduce<number>((a, b) => a + b, 0))
-  const probs = r.slots.map((_, i) => values.filter((v) => v[i]).length / all.length)
+  const totals = [...new Set(counts)].sort((a, b) => a - b)
+  // A gap may include unobserved actions. Show bounds and certainties
+  // without presenting a precise probability for ambiguous positions.
+  const gap = totals.length > 1 && r.slots.some((s) => s.used === 'unknown')
+  const probs = r.slots.map((_, i) => {
+    const p = values.filter((v) => v[i]).length / all.length
+    return gap && p > 0 && p < 1 ? undefined : p
+  })
   return {
     probs,
-    next: probs[r.index] as number | undefined,
-    totals: [...new Set(counts)].sort((a, b) => a - b),
+    next: probs[r.index],
+    totals,
     cases: all.length,
   }
 }
@@ -198,7 +232,7 @@ export function insight(r: Round, id: number) {
     beliefs: beliefs.size ? [...beliefs].sort((a, b) => a - b) : next === undefined ? [] : [next],
   })
   if (!p.hp) return result('已出局', 'none')
-  if (next === undefined) return result('等待装填', 'none')
+  if (next === undefined) return result(remaining(r) ? '弹序记录不全' : '等待装填', 'none')
   if (next === 0 || next === 1)
     return result((id === 0 ? '已知' : '公开可推') + ' · 下一发' + label(next ? 'live' : 'blank'), 'yes')
   if (id === 0)
@@ -237,12 +271,15 @@ export function insight(r: Round, id: number) {
   if (possible.length) return result('可能知道后续弹序', 'maybe')
   return result('暂无额外信息', 'none')
 }
-function observe(r: Round, i: number, k: Kind, visible: boolean) {
+function observe(r: Round, i: number, k: Kind, visible: boolean, confirmed = false) {
   const s = r.slots[i]
-  requireThat(s && (!s.raw || kindAt(s) === k), '该位置已有不同结果，请先撤销对应记录')
+  requireThat(s && (confirmed || !s.raw || kindAt(s) === k), '该位置已有不同结果，请先撤销对应记录')
   s.raw = s.flip ? (k === 'live' ? 'blank' : 'live') : k
   s.public = visible || s.public
-  worlds(r)
+  if (confirmed && !compatible(r).length) {
+    delete s.raw
+    s.result = k
+  } else if (!confirmed && !r.slots.some((s) => s.result)) worlds(r)
 }
 export function nextPlayer(r: Round, checkSkip = true) {
   let i = r.active
@@ -342,7 +379,7 @@ export function step(r: Round, a: Action, time: string, observed = false): Line 
   if (a.type === 'shot') {
     const target = r.players[a.target]
     requireThat(target && (observed || target.hp), '请选择仍在场的目标')
-    observe(r, i, a.kind, true)
+    observe(r, i, a.kind, true, observed)
     r.slots[r.index++].used = 'shot'
     let text = me.name + ' → ' + (target === me ? '自己' : target.name) + ' · ' + label(a.kind)
     if (a.kind === 'live') text += ' ' + health(r, target, r.doubled ? -2 : -1)
@@ -358,7 +395,9 @@ export function step(r: Round, a: Action, time: string, observed = false): Line 
     if (!a.afterAdrenaline) consume(me, 'adrenaline')
     text += (a.afterAdrenaline ? '取用 ' : '肾上腺素取用 ') + r.players[a.from].name + ' 的'
   }
-  consume(r.players[a.from ?? actor], k)
+  // Live inventory is reconciled on the host's item event, even when
+  // a jammer's subsequent target selection never arrives.
+  if (!observed) consume(r.players[a.from ?? actor], k)
   text += items[k][0]
   switch (k) {
     case 'glass':
@@ -385,7 +424,7 @@ export function step(r: Round, a: Action, time: string, observed = false): Line 
       break
     }
     case 'beer':
-      if (a.kind) observe(r, i, a.kind, true)
+      if (a.kind) observe(r, i, a.kind, true, observed)
       r.slots[r.index++].used = 'beer'
       text += ' · 退出' + (a.kind ? label(a.kind) : '未知弹')
       break
