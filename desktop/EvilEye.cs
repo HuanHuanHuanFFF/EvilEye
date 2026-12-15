@@ -15,8 +15,8 @@ using Windows.Globalization;
 
 [assembly: System.Reflection.AssemblyTitle("EvilEye")]
 [assembly: System.Reflection.AssemblyProduct("EvilEye")]
-[assembly: System.Reflection.AssemblyVersion("1.0.2.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.0.2")]
+[assembly: System.Reflection.AssemblyVersion("1.0.3.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.0.3")]
 [assembly: System.Reflection.AssemblyDescription("恶魔轮盘多人模式记弹器 | Shell tracker for Buckshot Roulette multiplayer.")]
 
 internal sealed partial class EvilEye : Form {
